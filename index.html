@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Power Focus Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear operations briefing for a board member or new crew member
+   IDEA: a transit map: four stations, lines between them, follow one journey at a time
+   PICTURE: the system map itself, with the selected journey lit up step by step
+   COLOUR and TYPE: stone ground, white panels, black ink, brick accent; one colour per tool; Schibsted Grotesk
+   LAYOUT: title, map with journey picker beside it, then tool pages reached by tabs or by clicking a station */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#151311,#f1ede7);--mute:light-dark(#5b564f,#a8a198);--line:light-dark(#d2ccc4,#3a352f);--brick:#c8371e;--soft:light-dark(#f4f1ec,#2a2622);--nexus:#2f4fb5;--site:light-dark(#1c2a44,#5a7bb8);--ledger:#1f6f4a;--launch:#c8371e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brick);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding-top:clamp(24px,4vw,44px);padding-bottom:6px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:10px 0 0;color:var(--mute);max-width:68ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.tabs a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);text-decoration:none;font-weight:600;font-size:15px}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+</style>
+<header class="wrap top">
+  <h1>How the Power Focus tools work together</h1>
+  <p class="lede">New here? Start with <a href="#overview" data-start>signing in and finding your card</a>. The Launcher opens everything. NexusCard keeps the people, the foundation website brings them in and takes gifts, and PPF Ledger keeps the money. Pick a journey to follow it, or open a tool to see what it does.</p>
+  <ul class="tabs" id="tabs">
+    <li><a href="#overview">The whole system</a></li>
+    <li><a href="#launcher"><span class="dot" style="background:var(--launch)"></span>Launcher</a></li>
+    <li><a href="#nexuscard"><span class="dot" style="background:var(--nexus)"></span>NexusCard</a></li>
+    <li><a href="#website"><span class="dot" style="background:var(--site)"></span>Foundation website</a></li>
+    <li><a href="#ledger"><span class="dot" style="background:var(--ledger)"></span>PPF Ledger</a></li>
+  </ul>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.map{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin:22px 0 36px}
+@media(max-width:900px){.map{grid-template-columns:minmax(0,1fr)}}
+.board{align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px}
+.board svg{display:block;width:100%;height:auto}
+.node rect{transition:opacity .2s}.node{cursor:pointer}
+.node text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
+.edge{transition:opacity .25s,stroke-width .25s}
+.dim .edge{opacity:.12}.dim .edge.lit{opacity:1;stroke-width:5}
+.dim .node{opacity:.35}.dim .node.lit{opacity:1}
+.elabel{font:600 12px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute)}
+.dim .elabel{opacity:.15}.dim .elabel.lit{opacity:1;fill:var(--ink)}
+.side{display:flex;flex-direction:column;gap:12px}
+.picker{display:flex;flex-wrap:wrap;gap:8px}
+.picker button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:14px;text-align:start}
+.picker button[aria-pressed=true]{background:var(--brick);border-color:var(--brick);color:#fff}
+.steps{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;flex:1}
+.steps h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+.steps p.why{margin:0 0 12px;color:var(--mute);font-size:15px}
+.steps ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:13px}
+.steps li b{display:block;font-size:13px;font-weight:700}
+.steps li span{font-size:15px}
+.note{font-size:14px;color:var(--mute);margin:0}
+@media(max-width:600px){.elabel{display:none}.board{padding:4px}}
+</style>
+<main>
+<section class="view wrap" id="v-overview" aria-label="The whole system">
+  <div class="map">
+    <div class="board" id="board">
+      <svg viewBox="0 0 760 520" role="img" aria-labelledby="mapTitle">
+        <title id="mapTitle">Map of the Launcher, NexusCard, the foundation website and PPF Ledger, with the lines between them</title>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </svg>
+    </div>
+    <div class="side">
+      <div class="picker" id="picker" role="group" aria-label="Follow a journey"></div>
+      <div class="steps" id="steps" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.tool{margin:22px 0 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;border-top:6px solid var(--c)}
+.hero h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0}
+.hero p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+.hero .open{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--c);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}}
+.groups{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;margin-top:16px}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.group summary{list-style:none;cursor:pointer;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.group summary::-webkit-details-marker{display:none}
+.group summary h3{margin:0;font-size:18px;line-height:1.25}
+.group summary small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.group summary::after{content:"+";font-weight:700;color:var(--c)}
+.group[open] summary::after{content:"–"}
+.group ul{margin:0;padding:0 18px 16px;list-style:none}
+.group li{padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.group li b{display:block;font-size:15px}
+.group li span{color:var(--mute)}
+.links{margin-top:16px;background:var(--soft);border-radius:16px;padding:18px}
+.links h3{margin:0 0 8px;font-size:18px}
+.links ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.links li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font-size:15px}
+.links li .dot{margin-top:7px}
+.rules{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.tools-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tools-row button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px;font-weight:600}
+</style>
+<section class="view wrap" id="v-tool" aria-live="polite"></section>
+</main>
+
+<style>
+.foot{padding-bottom:40px;color:var(--mute);font-size:14px}
+.foot p{margin:4px 0}
+</style>
+<footer class="wrap foot">
+  <p>Power Focus Center (tasks) and PulseDesk (help desk) are connected too: the website and the ledger send them action items and questions. They are left out of this map to keep it readable.</p>
+  <p>Privacy rules across every tool: gift amounts never travel to NexusCard, Power Focus tasks carry names and links only, and a paper business card or help-desk question never counts as permission to send marketing email.</p>
+</footer>
+
+<script>
+{
+const C={launcher:'var(--launch)',nexuscard:'var(--nexus)',website:'var(--site)',ledger:'var(--ledger)'};
+const NAMES={launcher:'Launcher',nexuscard:'NexusCard',website:'Foundation website',ledger:'PPF Ledger'};
+const POS={launcher:[380,70],nexuscard:[130,280],website:[630,280],ledger:[380,450]};
+const SUB={launcher:'The front door',nexuscard:'People and relationships',website:'Gifts, volunteers, messages',ledger:'The books'};
+
+const EDGES=[
+  {id:'l-n',a:'launcher',b:'nexuscard',label:'opens'},
+  {id:'l-w',a:'launcher',b:'website',label:'opens'},
+  {id:'l-l',a:'launcher',b:'ledger',label:'opens',via:[380,260]},
+  {id:'w-n',a:'website',b:'nexuscard',label:'new people, nightly',bend:-40},
+  {id:'w-l',a:'website',b:'ledger',label:'gifts and refunds'},
+  {id:'l-w2',a:'ledger',b:'website',label:'receipts to send',bend:46},
+  {id:'n-l',a:'nexuscard',b:'ledger',label:'pledges, field expenses'},
+  {id:'l-n2',a:'ledger',b:'nexuscard',label:'donors, shared IDs',bend:-46},
+];
+
+const JOURNEYS=[
+  {id:'start',name:'Signing in and finding your card',why:'Each tool has its own sign-in. Once you are signed in on a device, the Launcher takes you straight to your own card and pages.',
+   edges:['l-n','l-w','l-l'],nodes:['launcher','nexuscard','website','ledger'],
+   steps:[['Launcher','Open the Launcher and bookmark it, or add it to your phone’s home screen. It is the one link to remember.'],
+          ['Sign in to each tool','Tap Sign in on the NexusCard, PPF Ledger, Power Focus or PulseDesk tile, and Admin on the website tile. Use the email you were invited with. Each tool remembers you on that device, so this is usually once per phone or laptop.'],
+          ['NexusCard: My card','Tap My card. It opens your own card, whoever you are, because it follows your sign-in (the /me link). If you are signed out, it asks you to sign in and then brings you back.'],
+          ['NexusCard: pick your main card','Have more than one card? In NexusCard go to Cards and tap the star on the one you want: “Make this my main card”. My card opens that one from then on.'],
+          ['Ready for events','Add my-nexus-card-connect.com/me/share to your home screen. One tap opens your card with the QR code and “Scan their card” ready.']]},
+  {id:'gift',name:'A donation',why:'Someone gives on the website. The money lands in the books and the person lands in NexusCard, without anyone retyping it.',
+   edges:['w-l','w-n','l-n2'],nodes:['website','ledger','nexuscard'],
+   steps:[['Foundation website','A donor gives once or monthly on the Donate page. They get a receipt by email straight away, and a personal thank-you note about two hours later.'],
+          ['PPF Ledger','The gift comes in as income on the books, with the donor attached. Refunds later post as correction entries, so donor totals always show what was kept.'],
+          ['NexusCard','Overnight, the donor arrives in NexusCard as a contact with their story, never the amount. If they already know the crew, they join that existing contact instead of making a duplicate.']]},
+  {id:'event',name:'Meeting someone at an event',why:'A crew member trades details in seconds, and the new contact is waiting for follow-up the next morning.',
+   edges:['l-n'],nodes:['launcher','nexuscard'],
+   steps:[['Launcher','"My card" opens the crew member’s own card (the /me link), wherever they are signed in.'],
+          ['NexusCard','The other person taps the card or scans its QR code and shares their details. Handed a paper card instead? "Scan their card" photographs it and saves it on its own.'],
+          ['NexusCard','The contact is tagged with the event, belongs to the crew member who met them, and shows up in follow-ups.']]},
+  {id:'sponsor',name:'A sponsorship',why:'A deal won in NexusCard becomes a promise to pay in the ledger, and the payments are matched to it as they arrive.',
+   edges:['n-l','w-l'],nodes:['nexuscard','ledger','website'],
+   steps:[['NexusCard','A sponsorship deal moves to Won in the sales pipeline.'],
+          ['PPF Ledger','The next morning it appears as a pledge with its total and due dates. Power Focus gets tasks for the sponsor benefits that were promised.'],
+          ['Foundation website or ledger','As the sponsor pays, by card on the website or by check entered in the ledger, each payment is applied to the pledge until it is fulfilled.']]},
+  {id:'check',name:'A check in the mail',why:'Gifts that arrive outside the website still get a proper receipt and thank-you, sent by the website.',
+   edges:['l-w2','l-n2'],nodes:['ledger','website','nexuscard'],
+   steps:[['PPF Ledger','The treasurer records the check, cash or other gift against the donor.'],
+          ['Foundation website','The ledger asks the website to send the receipt and thank-you, so every donor hears from the foundation the same way. Failed sends are retried each morning.'],
+          ['NexusCard','The donor is sent to NexusCard overnight, so the relationship is in one place.']]},
+  {id:'expense',name:'A field expense',why:'Receipts are captured where the money is spent and land in the treasurer’s approval queue.',
+   edges:['l-n','n-l'],nodes:['launcher','nexuscard','ledger'],
+   steps:[['Launcher','"Quick capture" on the NexusCard tile opens the receipt camera.'],
+          ['NexusCard','A photo of the receipt is read automatically: merchant, date, total. The crew member confirms and saves it, optionally linked to a contact.'],
+          ['PPF Ledger','Each night the expense arrives in the ledger’s approval queue. Once approved, it posts to the books.']]},
+  {id:'cleanup',name:'Removing a contact',why:'Clutter can go, but nothing that matters to another tool is ever lost.',
+   edges:['w-n','l-n2'],nodes:['nexuscard','website','ledger'],
+   steps:[['NexusCard','An owner or admin deletes or archives a contact. They disappear from lists at once.'],
+          ['Foundation website and PPF Ledger','Overnight, each tool that knows the person says whether it holds records about them: gifts, pledges, volunteer sign-ups or messages. Only yes or no and the kind of record travel.'],
+          ['NexusCard','If any tool has records, the person stays archived, with the reason shown. If none do, they are deleted everywhere.']]},
+];
+
+const TOOLS={
+ launcher:{tag:'The front door',url:'https://claude.ai/artifact/GCKFhGnCafJL1n6UwhsKc8',open:'Open the Launcher',
+  intro:'One page with a tile for every system, built for the crew’s phones and laptops. Nothing to remember but one link.',
+  groups:[
+   ['Tiles and shortcuts','6 tiles',[['NexusCard','My card, Cards, Leads, Expenses, Quick capture, Sign in'],['Foundation website','QR, Donate, Board, Admin'],['Power Focus, PPF Ledger, PulseDesk','The pages used most, plus Sign in'],['Zoho Mail','Foundation email sign-in']]],
+   ['Finding things fast','Built for speed',[['Search','Press / and type "tasks", "tickets" or "mail"'],['Number keys','1 to 6 open each tile in order'],['Copy link','Every tile can copy its address to share']]],
+   ['Signing in','Once per device',[['Sign in buttons','The NexusCard, Power Focus, PPF Ledger and PulseDesk tiles end with Sign in; the website’s Admin button asks for sign-in too'],['Your invited email','Each tool has its own sign-in, using the email you were invited with'],['Remembered','Each tool keeps you signed in on that phone or laptop']]],
+   ['Personal links','No setup per person',[['My card','Opens each member’s own main card, whoever is signed in'],['Home screen','Bookmark it or add it to a phone’s home screen as the crew’s start page']]],
+  ],
+  links:[['nexuscard','Opens NexusCard straight to My card, Leads, Expenses or Quick capture.'],['website','Opens the public site, the QR page, Donate, Board and the admin inbox.'],['ledger','Opens the books: donations, expenses, approvals and reports.']]},
+ nexuscard:{tag:'People and relationships',url:'https://my-nexus-card-connect.com/me',open:'Open my card',
+  intro:'Digital business cards that capture contacts, and the CRM that keeps every person, deal and follow-up in one place.',
+  groups:[
+   ['Your own card','Sign in, then one link',[['Sign in','Use the email you were invited with; NexusCard remembers you on that device'],['My card (/me)','Opens your main card wherever you are signed in; signed out, it asks you to sign in and brings you back'],['Make this my main card','The star on a card in Cards; a badge shows which one is yours'],['/me/share and /me/edit','Your card with the QR and scan screen open, or straight into the editor']]],
+   ['Cards and sharing','The front of the relationship',[['Digital cards','A public card page for each person or business identity'],['Share by tap','NFC tags, wristbands and QR codes open the card instantly'],['My card','/me, /me/share and /me/edit take each member to their main card'],['Card analytics','Views and contacts captured per card']]],
+   ['Capturing people','Three ways in',[['Tap and share','The other person shares their details from the card'],['Scan their card','Photograph a paper business card; it saves itself, tagged with the event'],['From other tools','Website supporters, ledger donors and help-desk people arrive overnight, matched to existing contacts']]],
+   ['Working the list','Follow-up made visible',[['People and connections','One person, every way you met them'],['Follow-ups and insights','Who needs a call, and what is working'],['Pipeline board','Drag people through your stages'],['Clean-up','Archive or delete, with a check across the other tools first']]],
+   ['Modules','Turn on what fits',[['Sales','Pipelines, deals and quotes; won sponsorships go to the ledger as pledges'],['Insurance','Households, policies and renewals'],['Real Estate','Listings, showings and offers'],['Expenses','Quick capture reads receipts; field expenses go to the ledger for approval']]],
+   ['Teams','For organizations',[['Workspaces and roles','Owners, admins and members, with plans and seats'],['Ownership','Each contact belongs to the person who met them, visible to the team']]],
+  ],
+  links:[['website','Receives new supporters, volunteers and people who wrote in, every night.'],['ledger','Sends won sponsorships (as pledges) and field expenses; receives donors and the ledger’s IDs so both records stay matched.'],['launcher','Reached from the NexusCard tile: My card, Cards, Leads, Expenses, Quick capture.']]},
+ website:{tag:'Gifts, volunteers, messages',url:'https://thepatriotsplatefoundation.org/',open:'Open the website',
+  intro:'The foundation’s public face: the mission, the board, donations, volunteering, events and a way to ask for help.',
+  groups:[
+   ['Giving','Online and by QR',[['Donate','One-time and monthly gifts, from the site or the QR page'],['Receipts','An emailed receipt straight away and a personal thank-you about two hours later'],['Other gifts','Sends receipts for checks and cash recorded in the ledger, too'],['Refunds','Handled from the admin inbox, with the ledger kept in step']]],
+   ['People','Everyone who reaches out',[['Volunteer sign-ups','Collected and passed on for follow-up'],['Contact form','Reasons such as a gift question or a meal request, routed to the help desk'],['Help articles','Answers published from the help desk'],['Newsletter consent','Only people who opt in are marked for updates']]],
+   ['Running it','For the board and staff',[['Admin inbox','Messages, volunteers, gifts and refunds in one place'],['Board page','Who leads the foundation'],['Nightly hand-offs','People to NexusCard, gifts to the ledger, action items to Power Focus']]],
+  ],
+  links:[['nexuscard','Sends new people every night: donors, volunteers and people who wrote in, never gift amounts.'],['ledger','Sends each gift and refund to the books; sends receipts when the ledger records a gift from elsewhere.'],['launcher','Reached from the Patriot’s Plate tile: QR, Donate, Board, Admin.']]},
+ ledger:{tag:'The books',url:'https://ledger-plate-pulse.base44.app/',open:'Open the ledger',
+  intro:'Cash-basis books for the foundation, with every gift, pledge and expense traceable to where it came from.',
+  groups:[
+   ['Income','Every gift, whatever the source',[['Website gifts','Arrive on their own, with the donor attached'],['Checks and cash','Recorded by the treasurer; the website sends the receipt'],['Refunds','Correction entries that reverse the original, so totals show what was kept']]],
+   ['Pledges','Promises to pay',[['From NexusCard','Won sponsorships become pledges with totals and due dates'],['Applied gifts','Payments are matched to pledges until fulfilled'],['Follow-ups','Power Focus gets tasks for late pledges and sponsor benefits']]],
+   ['Expenses','From the field to the books',[['Approval queue','Field expenses from NexusCard wait for approval'],['Posting','Approved expenses post to the right accounts']]],
+   ['Control','Treasurer-grade',[['Reports','For the board and for filings'],['Audit log','Who changed what, and when'],['Status lines','Each nightly hand-off shows when it last ran, and says plainly if it failed']]],
+  ],
+  links:[['website','Receives gifts and refunds; asks the website to send receipts for gifts recorded here.'],['nexuscard','Receives won sponsorships and field expenses; sends donors so the relationship lives in NexusCard. Amounts stay in the ledger.'],['launcher','Reached from the PPF Ledger tile: Donations, Expenses, Approvals, Reports.']]},
+};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svgNS='http://www.w3.org/2000/svg';
+const edgesG=document.getElementById('edges'),nodesG=document.getElementById('nodes'),board=document.getElementById('board');
+
+function curve(e){
+  const [x1,y1]=POS[e.a],[x2,y2]=POS[e.b];
+  if(e.via){return {d:`M${x1} ${y1} L${e.via[0]} ${e.via[1]} L${x2} ${y2}`,lx:e.via[0]+10,ly:e.via[1]-8}}
+  const mx=(x1+x2)/2,my=(y1+y2)/2,b=e.bend||0;
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
+  const cx=mx-dy/len*b,cy=my+dx/len*b;
+  return {d:`M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`,lx:(mx+cx)/2,ly:(my+cy)/2};
+}
+function drawMap(){
+  edgesG.innerHTML=EDGES.map(e=>{const c=curve(e);const col=C[e.a];return `<path class="edge" data-e="${e.id}" d="${c.d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" ${e.a==='launcher'?'stroke-dasharray="6 6"':''}/><text class="elabel" data-e="${e.id}" x="${c.lx}" y="${c.ly}" text-anchor="middle" paint-order="stroke" stroke="var(--panel)" stroke-width="5">${esc(e.label)}</text>`}).join('');
+  nodesG.innerHTML=Object.keys(POS).map(k=>{const [x,y]=POS[k];return `<g class="node" data-n="${k}" tabindex="0" role="link" aria-label="Open ${esc(NAMES[k])}"><rect x="${x-104}" y="${y-36}" width="208" height="72" rx="16" fill="${C[k]}"/><text x="${x}" y="${y-4}" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">${esc(NAMES[k])}</text><text x="${x}" y="${y+18}" text-anchor="middle" fill="#fff" fill-opacity=".85" font-size="13">${esc(SUB[k])}</text></g>`}).join('');
+}
+function pickJourney(id){
+  const j=JOURNEYS.find(x=>x.id===id);
+  document.querySelectorAll('#picker button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.j===id)));
+  board.classList.toggle('dim',!!j);
+  document.querySelectorAll('[data-e]').forEach(el=>el.classList.toggle('lit',!!j&&j.edges.includes(el.dataset.e)));
+  document.querySelectorAll('[data-n]').forEach(el=>el.classList.toggle('lit',!!j&&j.nodes.includes(el.dataset.n)));
+  const s=document.getElementById('steps');
+  if(!j){s.innerHTML='<h2>Pick a journey</h2><p class="why">Each one lights up the tools it passes through, step by step. Click any tool on the map to see everything it does.</p><p class="note">Dashed lines: the Launcher simply opens each tool. Solid lines: information the tools pass to each other, mostly overnight.</p>';return}
+  s.innerHTML=`<h2>${esc(j.name)}</h2><p class="why">${esc(j.why)}</p><ol>${j.steps.map(([t,d])=>`<li><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join('')}</ol>`;
+}
+document.getElementById('picker').innerHTML=JOURNEYS.map(j=>`<button type="button" data-j="${j.id}" aria-pressed="false">${esc(j.name)}</button>`).join('');
+document.getElementById('picker').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickJourney(b.getAttribute('aria-pressed')==='true'?null:b.dataset.j)});
+nodesG.addEventListener('click',e=>{const n=e.target.closest('[data-n]');if(n)location.hash=n.dataset.n});
+nodesG.addEventListener('keydown',e=>{const n=e.target.closest('[data-n]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash=n.dataset.n}});
+
+function renderTool(k){
+  const t=TOOLS[k];
+  const others=Object.keys(TOOLS).filter(x=>x!==k);
+  document.getElementById('v-tool').innerHTML=`<div class="tool" style="--c:${C[k]}">
+    <div class="hero"><div><h2>${esc(NAMES[k])}</h2><p>${esc(t.intro)}</p></div><a class="open" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.open)}</a></div>
+    <div class="groups">${t.groups.map(([h,sub,items],i)=>`<details class="group" ${i<2?'open':''}><summary><span><h3>${esc(h)}</h3><small>${esc(sub)}</small></span></summary><ul>${items.map(([b,d])=>`<li><b>${esc(b)}</b><span>${esc(d)}</span></li>`).join('')}</ul></details>`).join('')}</div>
+    <div class="links"><h3>How it connects</h3><ul>${t.links.map(([o,d])=>`<li><span class="dot" style="background:${C[o]}"></span><span><b>${esc(NAMES[o])}:</b> ${esc(d)}</span></li>`).join('')}</ul>
+    <div class="tools-row"><button type="button" data-go="overview">Back to the whole system</button>${others.map(o=>`<button type="button" data-go="${o}">${esc(NAMES[o])}</button>`).join('')}</div></div>
+  </div>`;
+}
+document.getElementById('v-tool').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){location.hash=b.dataset.go;window.scrollTo({top:0,behavior:'smooth'})}});
+
+function route(){
+  const h=(location.hash||'#overview').slice(1);
+  const k=TOOLS[h]?h:'overview';
+  document.getElementById('v-overview').classList.toggle('on',k==='overview');
+  document.getElementById('v-tool').classList.toggle('on',k!=='overview');
+  if(k!=='overview')renderTool(k);
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+}
+drawMap();pickJourney('start');route();
+document.querySelector('[data-start]').addEventListener('click',()=>pickJourney('start'));
+window.addEventListener('hashchange',route);
+}
+</script>
+</body>
+</html>
